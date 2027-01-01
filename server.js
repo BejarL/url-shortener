@@ -19,14 +19,20 @@ app.post('/shortUrls', async (req, res) => {
   res.redirect('/')
 })
 
-app.get('/:shortUrl', async (req, res) => {
-  const shortUrl = await ShortUrl.findOne({ short: req.params.shortUrl })
-  if (shortUrl == null) return res.sendStatus(404)
+app.get('/:shortUrl', async (req, res, next) => {
+  try {
+    const shortUrl = await ShortUrl.findOneAndUpdate(
+      { short: req.params.shortUrl },
+      { $inc: { clicks: 1 } },
+      { new: true }
+    )
 
-  shortUrl.clicks++
-  shortUrl.save()
+    if (shortUrl == null) return res.sendStatus(404)
 
-  res.redirect(shortUrl.full)
+    return res.redirect(shortUrl.full)
+  } catch (error) {
+    return next(error)
+  }
 })
 
 app.listen(process.env.PORT || 5000)
